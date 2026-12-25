@@ -1,0 +1,57 @@
+version: 2
+
+builds:
+  - main: ./cmd/watchtidy
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    goos: [linux, darwin, windows, freebsd, openbsd]
+    goarch: [amd64, arm64, "386", arm]
+    goarm: ["7"]
+    ignore:
+      - goos: windows
+        goarch: arm
+
+archives:
+  - name_template: >-
+      {{ .ProjectName }}_
+      {{- title .Os }}_
+      {{- if eq .Arch "amd64" }}x86_64
+      {{- else if eq .Arch "386" }}i386
+      {{- else }}{{ .Arch }}{{ end }}
+      {{- if .Arm }}v{{ .Arm }}{{ end }}
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+
+checksum:
+  name_template: checksums.txt
+
+homebrew_casks:
+  - repository:
+      owner: crazyuploader
+      name: homebrew-tools
+      token: "{{ .Env.TAP_GITHUB_TOKEN }}"
+    homepage: https://github.com/crazyuploader/watchtidy
+    description: Find the shows you never watched in your Trakt, SIMKL and MDBList history
+    license: MIT
+    skip_upload: auto # not for pre-releases
+    hooks:
+      post:
+        # The binary isn't signed, so macOS would refuse to run it.
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "watchtidy"], chdir: "."
+          end
+
+changelog:
+  use: github
+  filters:
+    exclude: ["^docs:", "^test:", "^ci:", "^chore"]
+
+release:
+  prerelease: auto
