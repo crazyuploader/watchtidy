@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"runtime/debug"
+	"strings"
 	"syscall"
 	"time"
 
@@ -20,7 +22,18 @@ import (
 )
 
 // version is set at build time with -ldflags.
-var version = "dev"
+var version string
+
+// buildVersion falls back to what "go install" knows.
+func buildVersion() string {
+	if version != "" {
+		return version
+	}
+	if info, ok := debug.ReadBuildInfo(); ok && strings.HasPrefix(info.Main.Version, "v") {
+		return strings.TrimPrefix(info.Main.Version, "v")
+	}
+	return "dev"
+}
 
 func main() {
 	os.Exit(cli.Run(untilSignal(), environment(), os.Args[1:]))
@@ -46,7 +59,7 @@ func untilSignal() context.Context {
 }
 
 func environment() cli.Env {
-	env := cli.Env{In: os.Stdin, Out: os.Stdout, Err: os.Stderr, Version: version, Location: time.Local, Open: browser.Open}
+	env := cli.Env{In: os.Stdin, Out: os.Stdout, Err: os.Stderr, Version: buildVersion(), Location: time.Local, Open: browser.Open}
 	if !term.IsTerminal(int(os.Stdin.Fd())) {
 		return env
 	}

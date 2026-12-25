@@ -12,6 +12,7 @@
 /*.zip
 /*.y*ml
 !/.golangci.yml
+!/.goreleaser.yaml
 .env*
 
 # Tools

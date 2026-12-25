@@ -26,11 +26,32 @@ MDBList  1,240 episodes, 180 films, 1,502 plays
 Early days. `check` works today. Still to come are `plan`, which will write the proposed fixes to a file you can edit,
 `apply`, which will make those changes after saving an undo file, and `undo`.
 
-There's no release yet, so you'll need [Go](https://go.dev/dl/) 1.27 or newer to install it:
+## Install
+
+With [Homebrew](https://brew.sh), on macOS or Linux:
+
+```sh
+brew install --cask crazyuploader/tools/watchtidy
+```
+
+With Docker:
+
+```sh
+docker run --rm -it -e WATCHTIDY_TRAKT_CLIENT_ID -e WATCHTIDY_SIMKL_CLIENT_ID -e WATCHTIDY_MDBLIST_API_KEY \
+  ghcr.io/crazyuploader/watchtidy check
+```
+
+Add `-e TZ=Europe/Berlin` to see dates in your own time zone. Each version has its own tag, and every commit on `main` is
+published under its short SHA.
+
+With [Go](https://go.dev/dl/) 1.27 or newer:
 
 ```sh
 go install github.com/crazyuploader/watchtidy/cmd/watchtidy@latest
 ```
+
+You can also download a binary for Linux, macOS, Windows or BSD from the
+[releases page](https://github.com/crazyuploader/watchtidy/releases).
 
 ## Set up
 
