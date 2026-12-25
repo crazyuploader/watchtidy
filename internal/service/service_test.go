@@ -114,10 +114,11 @@ func TestTraktRead(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, history.Library{Service: "Trakt", Plays: []history.Play{
 		{
-			Kind: history.Film, At: date("2024-05-01T20:00:00Z"),
+			Kind: history.Film, At: date("2024-05-01T20:00:00Z"), ID: 3,
 			Title: history.Title{Name: "The Godfather", Year: 1972, IDs: history.IDs{Trakt: 1, TMDB: 238, IMDB: "tt0068646"}},
 		},
 		{
+			ID:     2,
 			Kind:   history.Episode, // 1970 is Trakt's "unknown"
 			Title:  history.Title{Name: "Medium", Year: 2005, IDs: history.IDs{Trakt: 36, TMDB: 36, TVDB: 73265, IMDB: "tt0412175"}},
 			Number: history.Number{Season: 3, Episode: 2}, EpisodeIDs: history.IDs{Trakt: 73, TMDB: 401, TVDB: 301},
@@ -230,20 +231,21 @@ func TestSIMKLRead(t *testing.T) {
 
 	medium := history.Title{Name: "Medium", Year: 2005, IDs: history.IDs{SIMKL: 2779, TMDB: 36, TVDB: 73265, IMDB: "tt0412175"}}
 	second := history.Title{Name: "Second Season", Year: 2015, IDs: history.IDs{SIMKL: 8, TMDB: 88}}
-	play := func(title history.Title, n history.Number, tvdb int64, at time.Time) history.Play {
-		return history.Play{Kind: history.Episode, Title: title, Number: n, EpisodeIDs: history.IDs{TVDB: tvdb}, At: at}
+	play := func(title history.Title, native, n history.Number, tvdb int64, at time.Time) history.Play {
+		return history.Play{Kind: history.Episode, Title: title, Number: n, Native: native, EpisodeIDs: history.IDs{TVDB: tvdb}, At: at}
 	}
+	own := func(season, episode int) history.Number { return history.Number{Season: season, Episode: episode} }
 	then, later := date("2013-11-29T00:01:29Z"), date("2020-01-01T00:00:00Z")
 	assert.Equal(t, []history.Play{
-		play(medium, history.Number{Season: 3, Episode: 1}, 300, then),
+		play(medium, own(3, 1), history.Number{Season: 3, Episode: 1}, 300, then),
 		// TMDB merges two episodes here, so SIMKL's number 2 matches nothing.
-		play(medium, history.Number{Season: 3, Episode: 2, Own: true}, 301, then),
-		play(medium, history.Number{Season: 3, Episode: 2}, 302, then),
-		play(history.Title{Name: "Old Show", Year: 1990, IDs: history.IDs{SIMKL: 5, TVDB: 55}}, history.Number{Season: 1, Episode: 4}, 0, time.Time{}),
-		play(second, history.Number{Season: 2, Episode: 1}, 0, later),
-		play(second, history.Number{Season: 1, Episode: 2, Own: true}, 0, later),
+		play(medium, own(3, 2), history.Number{Season: 3, Episode: 2, Own: true}, 301, then),
+		play(medium, own(3, 3), history.Number{Season: 3, Episode: 2}, 302, then),
+		play(history.Title{Name: "Old Show", Year: 1990, IDs: history.IDs{SIMKL: 5, TVDB: 55}}, own(1, 4), history.Number{Season: 1, Episode: 4}, 0, time.Time{}),
+		play(second, own(1, 1), history.Number{Season: 2, Episode: 1}, 0, later),
+		play(second, own(1, 2), history.Number{Season: 1, Episode: 2, Own: true}, 0, later),
 		// ext_ids is set, so the TMDB numbers may belong to another show.
-		play(history.Title{Name: "Revival", Year: 2016, IDs: history.IDs{SIMKL: 10, TMDB: 89}}, history.Number{Season: 1, Episode: 1, Own: true}, 0, later),
+		play(history.Title{Name: "Revival", Year: 2016, IDs: history.IDs{SIMKL: 10, TMDB: 89}}, own(1, 1), history.Number{Season: 1, Episode: 1, Own: true}, 0, later),
 		{Kind: history.Film, Title: history.Title{Name: "Anime Film", Year: 2016, IDs: history.IDs{SIMKL: 9, TMDB: 99}}, At: date("2021-01-01T00:00:00Z")},
 		{Kind: history.Film, Title: history.Title{Name: "The Godfather", Year: 1972, IDs: history.IDs{SIMKL: 1, TMDB: 238, IMDB: "tt0068646"}}, At: date("1994-09-01T16:00:00Z")},
 	}, got.Plays)
@@ -301,15 +303,16 @@ func TestMDBListRead(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, history.Library{Service: "MDBList", Plays: []history.Play{
 		{
-			Kind: history.Film, At: date("2024-05-01T20:00:00Z"),
+			Kind: history.Film, At: date("2024-05-01T20:00:00Z"), ID: 1,
 			Title: history.Title{Name: "The Godfather", Year: 1972, IDs: history.IDs{Trakt: 1, TMDB: 238, IMDB: "tt0068646"}},
 		},
 		{
-			Kind: history.Episode, At: date("2024-05-02T20:00:00Z"),
+			Kind: history.Episode, At: date("2024-05-02T20:00:00Z"), ID: 2,
 			Title:  history.Title{Name: "Medium", Year: 2005, IDs: history.IDs{TMDB: 36, TVDB: 73265}},
 			Number: history.Number{Season: 3, Episode: 2}, EpisodeIDs: history.IDs{TMDB: 401, TVDB: 301},
 		},
 		{
+			ID:     3,
 			Kind:   history.Episode, // specials are season 0 on other services
 			Title:  history.Title{Name: "Medium", Year: 2005, IDs: history.IDs{TMDB: 36}},
 			Number: history.Number{Episode: 5}, EpisodeIDs: history.IDs{TMDB: 402},

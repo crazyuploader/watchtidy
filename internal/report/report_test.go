@@ -81,7 +81,7 @@ func TestJSONKeepsEverything(t *testing.T) {
 			Name    string
 			Suspect []struct {
 				Title struct{ Name string }
-				Dates []time.Time
+				Plays []struct{ At time.Time }
 			}
 			Missing []json.RawMessage
 			Extra   []json.RawMessage
@@ -92,7 +92,7 @@ func TestJSONKeepsEverything(t *testing.T) {
 	require.Len(t, got.Services, 3)
 	assert.Len(t, got.Services[1].Suspect, 1198)
 	assert.Equal(t, "Night Harbor", got.Services[1].Suspect[0].Title.Name)
-	assert.Len(t, got.Services[1].Suspect[0].Dates, 1)
+	assert.Len(t, got.Services[1].Suspect[0].Plays, 1)
 	assert.NotNil(t, got.Services[2].Extra, "an empty list is [], not null")
 	assert.Empty(t, got.Services[2].Extra)
 }

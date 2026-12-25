@@ -166,7 +166,7 @@ func (o Options) section(b *strings.Builder, s Section) {
 		style = warning
 	}
 	groups := Groups(s.Items)
-	fmt.Fprintf(b, "  %s: %s\n", style.Render(s.Name), summary(s.Items, groups))
+	fmt.Fprintf(b, "  %s: %s\n", style.Render(s.Name), Summary(s.Items))
 	for _, i := range o.cut(len(groups)) {
 		count := "film"
 		if groups[i].Items[0].Kind == history.Episode {
@@ -206,9 +206,10 @@ func (o Options) rest(b *strings.Builder, length int) {
 	}
 }
 
-func summary(items []audit.Item, groups []Group) string {
+// Summary counts items, such as "3 episodes of 2 shows, 1 film".
+func Summary(items []audit.Item) string {
 	films, shows := 0, 0
-	for _, g := range groups {
+	for _, g := range Groups(items) {
 		if g.Items[0].Kind == history.Film {
 			films++
 		} else {

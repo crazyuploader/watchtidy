@@ -233,6 +233,19 @@ func TestCheckKeepsEpisodesWithASharedIDApart(t *testing.T) {
 	assert.Empty(t, got.Extra)
 }
 
+func TestCheckKeepsWhatAChangeNeeds(t *testing.T) {
+	t.Parallel()
+	day := at("2024-05-01T20:00:00Z")
+	play := episode(7, 2, 1, day)
+	play.ID, play.Native = 55, history.Number{Season: 1, Episode: 14}
+	again := play
+	again.ID, again.At = 56, time.Time{}
+	got := check(t, nil, []history.Play{play, again})
+	require.Len(t, got.Extra, 1)
+	assert.Equal(t, []audit.Viewing{{ID: 56}, {ID: 55, At: day}}, got.Extra[0].Plays)
+	assert.Equal(t, history.Number{Season: 1, Episode: 14}, got.Extra[0].Native)
+}
+
 func TestCheckSortsByTitleThenNumber(t *testing.T) {
 	t.Parallel()
 	day := at("2024-05-01T20:00:00Z")

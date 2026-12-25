@@ -1,0 +1,73 @@
+# This plan lists differences between your services. Making it changed nothing.
+#
+# Each group lists plays that one service has and another one doesn't. Set "do" to what
+# should happen to the whole group:
+#
+#   nothing   leave it alone
+#   remove    remove these plays from the service in "found_on"
+#   copy      add these plays to the service in "not_on"
+#
+# To leave something out, delete its line, or the whole title. If you copy plays, you can
+# change their dates, or use "unknown". Don't change the IDs and episode numbers.
+version: 1
+groups:
+  - found: Marked in bulk on 9 Mar 2024 09:30 (10 episodes of 1 show)
+    found_on: SIMKL
+    not_on: Trakt
+    do: nothing # nothing, remove (from SIMKL) or copy (to Trakt)
+    titles:
+      - show: Old Import (2019)
+        ids: {tmdb: 9, simkl: 4}
+        plays:
+          - {episode: S01E01, date: '2024-03-09T09:30:12Z', play: 101, ids: {tvdb: 1001}}
+          - {episode: S01E02, date: '2024-03-09T09:30:12Z', play: 102, ids: {tvdb: 1002}}
+          - {episode: S01E03, date: '2024-03-09T09:30:12Z', play: 103, ids: {tvdb: 1003}}
+          - {episode: S01E04, date: '2024-03-09T09:30:12Z', play: 104, ids: {tvdb: 1004}}
+          - {episode: S01E05, date: '2024-03-09T09:30:12Z', play: 105, ids: {tvdb: 1005}}
+          - {episode: S01E06, date: '2024-03-09T09:30:12Z', play: 106, ids: {tvdb: 1006}}
+          - {episode: S01E07, date: '2024-03-09T09:30:12Z', play: 107, ids: {tvdb: 1007}}
+          - {episode: S01E08, date: '2024-03-09T09:30:12Z', play: 108, ids: {tvdb: 1008}}
+          - {episode: S01E09, date: '2024-03-09T09:30:12Z', play: 109, ids: {tvdb: 1009}}
+          - {episode: S01E10, date: '2024-03-09T09:30:12Z', play: 110, ids: {tvdb: 1010}}
+  - found: Marked in bulk on 14 Mar 2025 09:30 (11 episodes of 2 shows)
+    found_on: SIMKL
+    not_on: Trakt
+    do: nothing # nothing, remove (from SIMKL) or copy (to Trakt)
+    titles:
+      - show: Night Harbor (2019)
+        ids: {tmdb: 7, simkl: 1}
+        plays:
+          - {episode: S01E01, date: '2025-03-14T09:30:12Z', play: 101, ids: {tvdb: 1001}}
+          - {episode: S01E02, date: '2025-03-14T09:30:12Z', play: 102, ids: {tvdb: 1002}}
+          - {episode: S01E03, date: '2025-03-14T09:30:12Z', play: 103, ids: {tvdb: 1003}}
+          - {episode: S01E04, date: '2025-03-14T09:30:12Z', play: 104, ids: {tvdb: 1004}}
+          - {episode: S01E05, date: '2025-03-14T09:30:12Z', play: 105, ids: {tvdb: 1005}}
+          - {episode: S01E06, date: '2025-03-14T09:30:12Z', play: 106, ids: {tvdb: 1006}}
+          - {episode: S01E07, date: '2025-03-14T09:30:12Z', play: 107, ids: {tvdb: 1007}}
+          - {episode: S01E08, date: '2025-03-14T09:30:12Z', play: 108, ids: {tvdb: 1008}}
+          - {episode: S01E09, date: '2025-03-14T09:30:12Z', play: 109, ids: {tvdb: 1009}}
+      - show: 'Second Season: The "Return" (2019)'
+        ids: {tmdb: 8, simkl: 2}
+        plays:
+          - {native: S01E02, date: '2025-03-14T09:30:12Z', ids: {tvdb: 2002}}
+          - {episode: S02E01, native: S01E01, date: '2025-03-14T09:30:12Z', ids: {tvdb: 2001}}
+  - found: Not only marked in bulk (1 episode of 1 show)
+    found_on: SIMKL
+    not_on: Trakt
+    do: nothing # nothing, remove (from SIMKL) or copy (to Trakt)
+    titles:
+      - show: Lantern (2019)
+        note: Trakt also has plays of "Lantern (2008)" that are missing here. They may be the same ones, filed differently.
+        ids: {simkl: 3, imdb: tt5}
+        plays:
+          - {episode: S01E01, date: '2024-03-14T09:30:12Z', play: 101, ids: {tvdb: 1001}}
+  - found: Missing on SIMKL (1 film)
+    found_on: Trakt
+    not_on: SIMKL
+    do: nothing # nothing, remove (from Trakt) or copy (to SIMKL)
+    titles:
+      - film: Lantern (2008)
+        note: SIMKL also has plays of "Lantern (2019)" that are missing here. They may be the same ones, filed differently.
+        ids: {trakt: 5, imdb: tt5}
+        plays:
+          - {date: unknown, play: 900}

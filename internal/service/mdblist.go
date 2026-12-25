@@ -32,10 +32,12 @@ func NewMDBList(key string, o Options) *MDBList {
 
 type mdblistPage struct {
 	Movies []struct {
+		ID        int64      `json:"play_id"`
 		WatchedAt *time.Time `json:"watched_at"`
 		Movie     title      `json:"movie"`
 	} `json:"movies"`
 	Episodes []struct {
+		ID        int64      `json:"play_id"`
 		WatchedAt *time.Time `json:"watched_at"`
 		Episode   struct {
 			Season int   `json:"season"`
@@ -78,12 +80,12 @@ func (m *MDBList) Read(ctx context.Context) (history.Library, error) {
 
 func (p *mdblistPage) addTo(library *history.Library) {
 	for _, play := range p.Movies {
-		library.Plays = append(library.Plays, history.Play{Kind: history.Film, Title: play.Movie.history(), At: known(play.WatchedAt)})
+		library.Plays = append(library.Plays, history.Play{Kind: history.Film, Title: play.Movie.history(), At: known(play.WatchedAt), ID: play.ID})
 	}
 	for _, play := range p.Episodes {
 		episode := play.Episode
 		library.Plays = append(library.Plays, history.Play{
-			Kind: history.Episode, Title: episode.Show.history(), At: known(play.WatchedAt),
+			Kind: history.Episode, Title: episode.Show.history(), At: known(play.WatchedAt), ID: play.ID,
 			// Specials can be season -1 here. Other services use season 0.
 			Number:     history.Number{Season: max(episode.Season, 0), Episode: episode.Number},
 			EpisodeIDs: episode.IDs.history(),

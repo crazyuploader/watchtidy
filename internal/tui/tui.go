@@ -148,12 +148,13 @@ func (m Model) dates(items []audit.Item) string {
 		if item.Kind == history.Film {
 			name = "Film"
 		}
-		dates := make([]string, 0, len(item.Dates))
-		for _, date := range item.Dates {
-			dates = append(dates, date.In(m.location).Format("2 Jan 2006 15:04"))
-		}
-		if len(dates) == 0 {
-			dates = append(dates, "no date")
+		dates := make([]string, 0, len(item.Plays))
+		for _, play := range item.Plays {
+			if play.At.IsZero() {
+				dates = append(dates, "no date")
+				continue
+			}
+			dates = append(dates, play.At.In(m.location).Format("2 Jan 2006 15:04"))
 		}
 		lines = append(lines, name+"  "+strings.Join(dates, ", "))
 	}

@@ -186,7 +186,7 @@ func (e *simklEntry) addEpisodes(library *history.Library, anime bool) {
 			}
 			library.Plays = append(library.Plays, history.Play{
 				Kind: history.Episode, Title: e.Show.history(), At: known(episode.WatchedAt),
-				Number: place, EpisodeIDs: history.IDs{TVDB: int64(episode.IDs.TVDB)},
+				Number: place, Native: history.Number{Season: season.Number, Episode: episode.Number}, EpisodeIDs: history.IDs{TVDB: int64(episode.IDs.TVDB)},
 			})
 		}
 	}
