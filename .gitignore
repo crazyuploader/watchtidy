@@ -1,0 +1,18 @@
+# Build and test output
+/watchtidy
+/dist/
+*.out
+
+# Keep watch data and keys out of the repo
+/data/
+/*.json
+!/renovate.json
+/*.txt
+/*.csv
+/*.zip
+/*.y*ml
+!/.golangci.yml
+.env*
+
+# Tools
+.DS_Store
