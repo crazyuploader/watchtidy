@@ -65,13 +65,14 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      # main gets the short commit SHA. v1.2.3 gets 1.2.3, 1.2 and latest.
+      # main gets "main" and the short commit SHA. v1.2.3 gets 1.2.3, 1.2 and latest.
       - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         id: meta
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
             type=sha,prefix=,enable=${{ github.ref_type == 'branch' }}
+            type=raw,value=main,priority=50,enable=${{ github.ref_type == 'branch' }}
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0

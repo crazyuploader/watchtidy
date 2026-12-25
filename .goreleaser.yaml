@@ -49,9 +49,7 @@ homebrew_casks:
           end
 
 changelog:
-  use: github
-  filters:
-    exclude: ["^docs:", "^test:", "^ci:", "^chore"]
+  use: github-native # names people by username, never by email
 
 release:
   prerelease: auto
