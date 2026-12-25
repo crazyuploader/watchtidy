@@ -80,6 +80,10 @@ type Play struct {
 	EpisodeIDs IDs
 	// At is zero if the date is unknown.
 	At time.Time
+	// ID is the ID of the play itself, on services that have one.
+	ID int64
+	// Native is how SIMKL itself numbers the episode. Changes have to use it.
+	Native Number
 }
 
 // Keys returns every key this film or episode can be matched by on another service.

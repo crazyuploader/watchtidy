@@ -190,6 +190,7 @@ func TestOneStuckSignOutDoesNotBlockTheOther(t *testing.T) {
 			proxy.ServeHTTP(rw, r)
 			return
 		}
+		_, _ = io.Copy(io.Discard, r.Body) // only then does the server notice that the client is gone
 		select {
 		case <-r.Context().Done():
 		case <-time.After(5 * time.Second):
@@ -213,6 +214,82 @@ func TestApprovalCannotChangeTheTerminal(t *testing.T) {
 	require.Equal(t, 1, w.run("check"))
 	assert.NotContains(t, w.err.String(), "\x1b")
 	assert.Contains(t, w.err.String(), "https://x/]52; and enter A[2K")
+}
+
+func TestPlan(t *testing.T) {
+	w := newWorld(t)
+	path := filepath.Join(t.TempDir(), "plan.yaml")
+	require.Equal(t, 0, w.run("plan", "--file", path), w.err.String())
+	assert.Equal(t, "Wrote 1 group of changes to "+path+". Nothing is selected yet.\n"+
+		"Open the file and set \"do\" for each group that you want to change.\n", w.out.String())
+	content, err := os.ReadFile(path) //nolint:gosec // test
+	require.NoError(t, err)
+	assert.Contains(t, string(content), "do: nothing")
+	assert.Contains(t, string(content), "S01E12")
+	info, err := os.Stat(path)
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm(), "it is a private history")
+	assert.EqualValues(t, 2, w.revoked.Load())
+}
+
+func TestPlanNeverOverwrites(t *testing.T) {
+	w := newWorld(t)
+	path := filepath.Join(t.TempDir(), "plan.yaml")
+	require.NoError(t, os.WriteFile(path, []byte("my edits"), 0o600))
+	require.Equal(t, 1, w.run("plan", "--file", path))
+	assert.Contains(t, w.err.String(), "already exists")
+	assert.Empty(t, w.opened, "it must say so before the user signs in")
+	content, err := os.ReadFile(path) //nolint:gosec // test
+	require.NoError(t, err)
+	assert.Equal(t, "my edits", string(content))
+}
+
+func TestPlanFromAReport(t *testing.T) {
+	w := newWorld(t)
+	folder := t.TempDir()
+	require.Equal(t, 0, w.run("check", "-o", "json"), w.err.String())
+	saved := filepath.Join(folder, "report.json")
+	require.NoError(t, os.WriteFile(saved, w.out.Bytes(), 0o600))
+	require.Equal(t, 0, w.run("plan", "--file", filepath.Join(folder, "live.yaml")), w.err.String())
+
+	w.opened = nil
+	require.Equal(t, 0, w.run("plan", "--from", saved, "--file", filepath.Join(folder, "saved.yaml")), w.err.String())
+	assert.Empty(t, w.opened)
+	live, err := os.ReadFile(filepath.Join(folder, "live.yaml")) //nolint:gosec // test
+	require.NoError(t, err)
+	fromFile, err := os.ReadFile(filepath.Join(folder, "saved.yaml")) //nolint:gosec // test
+	require.NoError(t, err)
+	assert.Equal(t, string(live), string(fromFile))
+}
+
+func TestPlanRejectsOtherFiles(t *testing.T) {
+	for name, content := range map[string]string{
+		"not json": "hello", "something else": `{"a":1}`, "empty": `{}`, "nothing": "",
+		"an older report": `{"primary":"Trakt","services":[{"name":"Trakt"},{"name":"SIMKL","suspect":[{"kind":"film","dates":["2025-01-01T00:00:00Z"]}]}]}`,
+		"a wrong primary": `{"primary":"Trakt","services":[{"name":"SIMKL"}]}`,
+		"two reports":     `{"primary":"Trakt","services":[{"name":"Trakt"}]} {}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t)
+			path := filepath.Join(t.TempDir(), "r.json")
+			require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+			plan := filepath.Join(t.TempDir(), "plan.yaml")
+			require.Equal(t, 1, w.run("plan", "--from", path, "--file", plan))
+			assert.Contains(t, w.err.String(), "is not a report from this version of watchtidy")
+			assert.NoFileExists(t, plan)
+		})
+	}
+	w := newWorld(t)
+	require.Equal(t, 1, w.run("plan", "--from", "/does/not/exist.json", "--file", filepath.Join(t.TempDir(), "p.yaml")))
+	require.Equal(t, 2, w.run("plan", "--from", "r.json", "--primary", "simkl"), "the report has its own primary")
+}
+
+func TestPlanWithoutDifferences(t *testing.T) {
+	w := newWorld(t)
+	path := filepath.Join(t.TempDir(), "plan.yaml")
+	require.Equal(t, 0, w.run("plan", "--services", "trakt,mdblist", "--file", path), w.err.String())
+	assert.Equal(t, "Your services agree, so there is nothing to plan.\n", w.out.String())
+	assert.NoFileExists(t, path)
 }
 
 func TestABrowserThatDoesNotOpenIsNoError(t *testing.T) {

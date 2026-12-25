@@ -117,10 +117,10 @@ func (t *Trakt) Read(ctx context.Context) (history.Library, error) {
 			seen[p.ID] = true
 			switch p.Type {
 			case "movie":
-				library.Plays = append(library.Plays, history.Play{Kind: history.Film, Title: p.Movie.history(), At: known(p.WatchedAt)})
+				library.Plays = append(library.Plays, history.Play{Kind: history.Film, Title: p.Movie.history(), At: known(p.WatchedAt), ID: p.ID})
 			case "episode":
 				library.Plays = append(library.Plays, history.Play{
-					Kind: history.Episode, Title: p.Show.history(), At: known(p.WatchedAt),
+					Kind: history.Episode, Title: p.Show.history(), At: known(p.WatchedAt), ID: p.ID,
 					Number:     history.Number{Season: p.Episode.Season, Episode: p.Episode.Number},
 					EpisodeIDs: p.Episode.IDs.history(),
 				})

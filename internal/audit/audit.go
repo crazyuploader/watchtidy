@@ -20,11 +20,17 @@ type Item struct {
 	Title      history.Title  `json:"title"`
 	Number     history.Number `json:"number,omitzero"`
 	EpisodeIDs history.IDs    `json:"episode_ids,omitzero"`
-	// Dates leaves out plays with an unknown date.
-	Dates []time.Time `json:"dates,omitempty"`
+	Native     history.Number `json:"native_number,omitzero"`
+	Plays      []Viewing      `json:"plays"`
 
-	keys  []string
-	plays int
+	keys []string
+}
+
+// Viewing is one play of an item.
+type Viewing struct {
+	// At is zero if the date is unknown.
+	At time.Time `json:"at,omitzero"`
+	ID int64     `json:"id,omitempty"`
 }
 
 // Mark is a bulk mark: a group of plays too close together to be real viewing.
@@ -157,16 +163,13 @@ func index(items []Item) map[string][]int {
 	return byKey
 }
 
+// MarkOf returns the index of the bulk mark that a play belongs to, or -1.
+func (s *Service) MarkOf(v Viewing) int {
+	return slices.IndexFunc(s.Bulk, func(m Mark) bool { return !v.At.IsZero() && m.contains(v.At) })
+}
+
 func (s *Service) onlyBulk(item Item) bool {
-	if len(item.Dates) == 0 || len(item.Dates) != item.plays {
-		return false
-	}
-	for _, date := range item.Dates {
-		if !slices.ContainsFunc(s.Bulk, func(m Mark) bool { return m.contains(date) }) {
-			return false
-		}
-	}
-	return true
+	return !slices.ContainsFunc(item.Plays, func(v Viewing) bool { return s.MarkOf(v) < 0 })
 }
 
 // collect groups plays into items, sorted by title and episode number. Two plays
@@ -184,12 +187,9 @@ func collect(plays []history.Play) []Item {
 		if !ok || name == "" {
 			at = len(items)
 			seen[name] = at
-			items = append(items, Item{Kind: play.Kind, Title: play.Title, Number: play.Number, EpisodeIDs: play.EpisodeIDs, keys: keys})
+			items = append(items, Item{Kind: play.Kind, Title: play.Title, Number: play.Number, EpisodeIDs: play.EpisodeIDs, Native: play.Native, keys: keys})
 		}
-		items[at].plays++
-		if !play.At.IsZero() {
-			items[at].Dates = append(items[at].Dates, play.At)
-		}
+		items[at].Plays = append(items[at].Plays, Viewing{At: play.At, ID: play.ID})
 	}
 	return items
 }
@@ -202,6 +202,7 @@ func comparePlays(a, b history.Play) int {
 		cmp.Compare(a.Number.Episode, b.Number.Episode),
 		strings.Compare(strings.Join(a.Keys(), " "), strings.Join(b.Keys(), " ")),
 		a.At.Compare(b.At),
+		cmp.Compare(a.ID, b.ID),
 	)
 }
 

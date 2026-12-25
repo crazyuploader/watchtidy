@@ -91,7 +91,7 @@ func newRoot(env Env) *cobra.Command {
 	root.SetVersionTemplate("watchtidy {{.Version}}\n")
 	root.SetFlagErrorFunc(func(_ *cobra.Command, err error) error { return usageError{err} })
 	root.PersistentFlags().String("config", "", "config file (default: watchtidy/config.yaml in your config folder)")
-	root.AddCommand(newCheck(env))
+	root.AddCommand(newCheck(env), newPlan(env))
 	return root
 }
 

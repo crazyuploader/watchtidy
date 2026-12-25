@@ -23,8 +23,8 @@ MDBList  1,240 episodes, 180 films, 1,502 plays
 
 ## Status
 
-Early days. `check` works today. Still to come are `plan`, which will write the proposed fixes to a file you can edit,
-`apply`, which will make those changes after saving an undo file, and `undo`.
+Early days. `check` finds the differences and `plan` lets you decide what to do about them. Neither of them changes
+anything. Still to come are `apply`, which will carry out a plan after saving an undo file, and `undo`.
 
 ## Install
 
@@ -89,6 +89,8 @@ instead. Every setting has a matching `WATCHTIDY_` variable. Flags override vari
 | `watchtidy check -o json` | Prints the full report as JSON |
 | `watchtidy check --services trakt,mdblist` | Checks just these two |
 | `watchtidy check --primary simkl` | Compares against SIMKL instead of Trakt |
+| `watchtidy plan` | Writes the differences to `watchtidy-plan.yaml`, where you decide what to do |
+| `watchtidy plan --from report.json` | Does the same with a saved JSON report, without signing in again |
 
 Trakt and SIMKL will ask you to approve access in the browser on every run. watchtidy doesn't save the tokens, and
 revokes them when it's done.
@@ -115,10 +117,37 @@ you did watch that your primary service is missing.
 If watchtidy can't tell whether two episodes are different, it assumes they're the same. You may miss a real difference
 that way, but you won't be sent after one that isn't there.
 
+## Making a plan
+
+`watchtidy plan` writes a file like this:
+
+```yaml
+groups:
+  - found: Marked in bulk on 14 Mar 2025 09:30 (51 episodes of 2 shows)
+    found_on: SIMKL
+    not_on: Trakt
+    do: nothing # nothing, remove (from SIMKL) or copy (to Trakt)
+    titles:
+      - show: Night Harbor (2019)
+        ids: {tmdb: 7, simkl: 1}
+        plays:
+          - {episode: S01E01, date: 2025-03-14T09:30:12Z, ids: {tvdb: 1001}}
+```
+
+Everything that was marked at the same time is in one group, because it's usually all right or all wrong. Set `do` to
+`remove` if you never watched it, or to `copy` if you did and the other service is missing it. Delete the lines you
+don't want to touch.
+
+Nothing is selected for you. Only you know what you watched. If a title has a `note`, the services may have filed the
+same thing differently, and you should probably leave it alone.
+
+watchtidy never overwrites a plan. The file is your private viewing history, so be careful where you put it.
+
 ## Privacy
 
-watchtidy only talks to the services you're checking, and it doesn't save anything. On SIMKL it asks for read-only
-access. Trakt doesn't offer that, so the approval there covers writing too, but `check` has no code that writes.
+watchtidy only talks to the services you're checking. It saves nothing except the plan you ask for. On SIMKL it asks for
+read-only access. Trakt doesn't offer that, so the approval there covers writing too, but nothing in watchtidy writes to
+it yet.
 
 ## Develop
 

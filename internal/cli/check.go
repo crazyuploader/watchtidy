@@ -43,18 +43,7 @@ func newCheck(env Env) *cobra.Command {
 			if browse && env.Browse == nil {
 				return errors.New("--tui needs a terminal")
 			}
-			path, err := cmd.Flags().GetString("config")
-			if err != nil {
-				return err
-			}
-			c, err := config.Load(path, cmd.Flags())
-			if err != nil {
-				return err
-			}
-			if noBrowser {
-				env.Open = nil
-			}
-			result, err := env.check(cmd.Context(), c)
+			result, err := env.audit(cmd, noBrowser)
 			if err != nil {
 				return err
 			}
@@ -75,6 +64,22 @@ func newCheck(env Env) *cobra.Command {
 	flags.BoolVar(&browse, "tui", false, "browse the result in a full-screen view")
 	flags.BoolVar(&noBrowser, "no-browser", false, "print the sign-in link without opening it")
 	return cmd
+}
+
+// audit reads the services that the flags and the config name, and compares them.
+func (e Env) audit(cmd *cobra.Command, noBrowser bool) (audit.Report, error) {
+	path, err := cmd.Flags().GetString("config")
+	if err != nil {
+		return audit.Report{}, err
+	}
+	c, err := config.Load(path, cmd.Flags())
+	if err != nil {
+		return audit.Report{}, err
+	}
+	if noBrowser {
+		e.Open = nil
+	}
+	return e.check(cmd.Context(), c)
 }
 
 func (e Env) check(ctx context.Context, c config.Config) (audit.Report, error) {
