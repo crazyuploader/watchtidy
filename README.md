@@ -41,8 +41,8 @@ docker run --rm -it -e WATCHTIDY_TRAKT_CLIENT_ID -e WATCHTIDY_SIMKL_CLIENT_ID -e
   ghcr.io/crazyuploader/watchtidy check
 ```
 
-Add `-e TZ=Europe/Berlin` to see dates in your own time zone. Each version has its own tag, and every commit on `main` is
-published under its short SHA.
+Add `-e TZ=Europe/Berlin` to see dates in your own time zone. Each version has its own tag. The `main` tag
+follows the latest commit, and every commit on `main` also has its short SHA as a tag.
 
 With [Go](https://go.dev/dl/) 1.27 or newer:
 
