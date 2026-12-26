@@ -83,29 +83,45 @@ func (e Env) audit(cmd *cobra.Command, noBrowser bool) (audit.Report, error) {
 }
 
 func (e Env) check(ctx context.Context, c config.Config) (audit.Report, error) {
-	if err := e.complete(ctx, &c); err != nil {
-		return audit.Report{}, err
-	}
 	// The primary goes first. The rest keep their order.
 	names := append([]string{c.Primary}, slices.DeleteFunc(slices.Clone(c.Services), func(name string) bool { return name == c.Primary })...)
+	accounts, err := e.open(ctx, c, names, false)
+	defer func() { e.signOut(ctx, accounts) }()
+	if err != nil {
+		return audit.Report{}, err
+	}
+	libraries, err := e.read(ctx, names, accounts)
+	if err != nil {
+		return audit.Report{}, err
+	}
+	return audit.Check(libraries[0], libraries[1:], c.BulkMin), nil
+}
 
-	readers := make([]service.Reader, 0, len(names))
-	defer func() { e.signOut(ctx, readers) }()
+// open signs in to the services. The caller has to sign out, even after an error.
+func (e Env) open(ctx context.Context, c config.Config, names []string, write bool) ([]service.Account, error) {
+	c.Services = names
+	if err := e.complete(ctx, &c); err != nil {
+		return nil, err
+	}
+	accounts := make([]service.Account, 0, len(names))
 	for _, name := range names { // one at a time, since the user has to approve each
-		reader, err := e.signIn(ctx, name, c)
+		account, err := e.signIn(ctx, name, c, write)
 		if err != nil {
-			return audit.Report{}, err
+			return accounts, err
 		}
 		if e.Wrap != nil {
-			reader = e.Wrap(reader)
+			account = e.Wrap(account)
 		}
-		readers = append(readers, reader)
+		accounts = append(accounts, account)
 	}
+	return accounts, nil
+}
 
+func (e Env) read(ctx context.Context, names []string, accounts []service.Account) ([]history.Library, error) {
 	e.say("Reading %s.\n", strings.Join(names, ", "))
-	libraries := make([]history.Library, len(readers))
+	libraries := make([]history.Library, len(accounts))
 	group, groupCtx := errgroup.WithContext(ctx)
-	for i, reader := range readers {
+	for i, account := range accounts {
 		group.Go(func() (err error) {
 			// A panic here would end the program before it can sign out.
 			defer func() {
@@ -113,19 +129,16 @@ func (e Env) check(ctx context.Context, c config.Config) (audit.Report, error) {
 					err = fmt.Errorf("internal error while reading %s: %v\n%s", names[i], crash, debug.Stack())
 				}
 			}()
-			libraries[i], err = reader.Read(groupCtx)
+			libraries[i], err = account.Read(groupCtx)
 			return err
 		})
 	}
-	if err := group.Wait(); err != nil {
-		return audit.Report{}, err
-	}
-	return audit.Check(libraries[0], libraries[1:], c.BulkMin), nil
+	return libraries, group.Wait()
 }
 
-func (e Env) signIn(ctx context.Context, name string, c config.Config) (service.Reader, error) {
+func (e Env) signIn(ctx context.Context, name string, c config.Config, write bool) (service.Account, error) {
 	options := service.Options{
-		Version: e.Version, API: e.Endpoints[name], Auth: e.Endpoints[name], Second: e.Second,
+		Version: e.Version, Write: write, API: e.Endpoints[name], Auth: e.Endpoints[name], Second: e.Second,
 		Approve: func(a service.Approval) {
 			e.say("Allow access to %s: open %s and enter %s\n", a.Service, history.Clean(a.URL), history.Clean(a.Code))
 			if e.Open != nil && e.Open(ctx, a.URL) != nil {
@@ -144,14 +157,14 @@ func (e Env) signIn(ctx context.Context, name string, c config.Config) (service.
 }
 
 // signOut also has to work after Ctrl+C, when ctx is already canceled.
-func (e Env) signOut(ctx context.Context, readers []service.Reader) {
-	if ctx.Err() != nil && len(readers) > 0 {
+func (e Env) signOut(ctx context.Context, accounts []service.Account) {
+	if ctx.Err() != nil && len(accounts) > 0 {
 		e.say("Signing out. Press Ctrl+C again to skip this.\n")
 	}
-	for _, reader := range readers {
+	for _, account := range accounts {
 		// Each one gets its own time, so that a stuck service can't block the next.
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), cmp.Or(e.SignOutTime, signOutTime))
-		err := reader.Close(ctx)
+		err := account.Close(ctx)
 		cancel()
 		if err != nil {
 			e.say("Warning: %v. You can revoke access on the website.\n", err)

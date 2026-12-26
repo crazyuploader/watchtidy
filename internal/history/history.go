@@ -66,6 +66,9 @@ type Number struct {
 	// Own means the numbers only make sense on this service, so don't compare them
 	// with another one.
 	Own bool `json:"own_numbering,omitempty"`
+	// TVDB means the numbers follow TVDB. All others follow TMDB, like Trakt does. The
+	// two mostly agree, which is good enough to compare but not to write.
+	TVDB bool `json:"tvdb_numbering,omitempty"`
 }
 
 // String formats the number as S01E02.

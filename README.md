@@ -46,17 +46,20 @@ watchtidy asks for these when you run it. You can also put them in a [config fil
 watchtidy check        # show what looks wrong
 watchtidy check --tui  # browse it, with dates
 watchtidy plan         # write it to a file where you decide what to remove or copy
+watchtidy apply        # carry out the plan
+watchtidy undo FILE    # reverse what apply did
 ```
 
-None of these change anything on your accounts. `apply`, which will carry out a plan, and `undo` are still to come.
+Only `apply` and `undo` change your accounts. They show you what will change and ask first. `apply` saves an undo file,
+starts with one small title, and checks the result before it does the rest.
 
 "Suspect" doesn't always mean wrong. A list you once imported from another site looks the same, so check before you act.
 The [usage guide](docs/usage.md) explains the report, the plan file and all the options.
 
 ## Privacy
 
-watchtidy only talks to the services you're checking, doesn't keep you signed in, and saves nothing except the plan you
-ask for.
+watchtidy only talks to the services you're checking, doesn't keep you signed in, and saves nothing except your plan and
+undo files.
 
 ## Contributing
 

@@ -31,6 +31,18 @@ type Reader interface {
 	Close(ctx context.Context) error
 }
 
+// Account can also change the history. A caller has to read it again afterwards to see
+// what really happened.
+type Account interface {
+	Reader
+	// Refuses returns why a play can't be added, or an empty string.
+	Refuses(play history.Play) string
+	// Add also returns whether the service said that it doesn't know some of the plays.
+	Add(ctx context.Context, plays []history.Play) (unknown bool, err error)
+	// Remove takes plays that came from Read.
+	Remove(ctx context.Context, plays []history.Play) error
+}
+
 // Approval tells the user where to approve access and which code to enter.
 type Approval struct {
 	Service string
@@ -41,6 +53,8 @@ type Approval struct {
 // Options apply to every service. API, Auth and Second are only set in tests.
 type Options struct {
 	Version string
+	// Write asks for permission to change the history, on services that make a difference.
+	Write bool
 	// Approve shows the approval to the user. It should return right away.
 	Approve func(Approval)
 	API     string

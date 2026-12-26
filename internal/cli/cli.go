@@ -42,7 +42,7 @@ type Env struct {
 	Endpoints   map[string]string
 	Second      time.Duration
 	SignOutTime time.Duration
-	Wrap        func(service.Reader) service.Reader
+	Wrap        func(service.Account) service.Account
 }
 
 // usageError means the command was typed wrong. It gets its own exit code.
@@ -91,7 +91,7 @@ func newRoot(env Env) *cobra.Command {
 	root.SetVersionTemplate("watchtidy {{.Version}}\n")
 	root.SetFlagErrorFunc(func(_ *cobra.Command, err error) error { return usageError{err} })
 	root.PersistentFlags().String("config", "", "config file (default: watchtidy/config.yaml in your config folder)")
-	root.AddCommand(newCheck(env), newPlan(env))
+	root.AddCommand(newCheck(env), newPlan(env), newApply(env), newUndo(env))
 	return root
 }
 

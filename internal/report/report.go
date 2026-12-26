@@ -67,7 +67,7 @@ func (g Group) Count() string {
 	if g.Items[0].Kind == history.Film {
 		return "film"
 	}
-	return plural(len(g.Items), "episode")
+	return Plural(len(g.Items), "episode")
 }
 
 // Groups groups items by title, largest first.
@@ -143,7 +143,7 @@ func Text(w io.Writer, r audit.Report, o Options) error {
 
 // Totals describes the size of a library, such as "2 episodes, 1 film, 3 plays".
 func Totals(s audit.Service) string {
-	return fmt.Sprintf("%s, %s, %s", plural(s.Episodes, "episode"), plural(s.Films, "film"), plural(s.Plays, "play"))
+	return fmt.Sprintf("%s, %s, %s", Plural(s.Episodes, "episode"), Plural(s.Films, "film"), Plural(s.Plays, "play"))
 }
 
 func (o Options) marks(b *strings.Builder, marks []audit.Mark) {
@@ -152,12 +152,20 @@ func (o Options) marks(b *strings.Builder, marks []audit.Mark) {
 	}
 	marks = slices.Clone(marks)
 	slices.SortStableFunc(marks, func(a, b audit.Mark) int { return cmp.Compare(b.Count, a.Count) })
-	fmt.Fprintf(b, "  %s\n", plural(len(marks), "bulk mark"))
+	fmt.Fprintf(b, "  %s\n", Plural(len(marks), "bulk mark"))
 	for _, mark := range o.cut(len(marks)) {
 		m := marks[mark]
-		fmt.Fprintf(b, "    %6s  on %s, %s\n", thousands(m.Count), m.From.In(o.Location).Format(dayFormat), plural(m.Titles, "title"))
+		fmt.Fprintf(b, "    %6s  on %s, %s\n", thousands(m.Count), m.From.In(o.Location).Format(dayFormat), Plural(m.Titles, "title"))
 	}
 	o.rest(b, len(marks))
+}
+
+// List writes one list with its heading.
+func List(w io.Writer, s Section, o Options) error {
+	var b strings.Builder
+	o.section(&b, s)
+	_, err := lipgloss.Fprint(w, b.String())
+	return err
 }
 
 func (o Options) section(b *strings.Builder, s Section) {
@@ -181,7 +189,7 @@ func (o Options) whole(b *strings.Builder, titles []history.Title) {
 	if len(titles) == 0 {
 		return
 	}
-	fmt.Fprintf(b, "  %s: %s\n", heading.Render(WholeName), plural(len(titles), "show"))
+	fmt.Fprintf(b, "  %s: %s\n", heading.Render(WholeName), Plural(len(titles), "show"))
 	for _, i := range o.cut(len(titles)) {
 		fmt.Fprintf(b, "            %s\n", titles[i])
 	}
@@ -218,15 +226,16 @@ func Summary(items []audit.Item) string {
 	}
 	var parts []string
 	if shows > 0 {
-		parts = append(parts, plural(len(items)-films, "episode")+" of "+plural(shows, "show"))
+		parts = append(parts, Plural(len(items)-films, "episode")+" of "+Plural(shows, "show"))
 	}
 	if films > 0 {
-		parts = append(parts, plural(films, "film"))
+		parts = append(parts, Plural(films, "film"))
 	}
 	return strings.Join(parts, ", ")
 }
 
-func plural(n int, word string) string {
+// Plural returns a count with its word, such as "1 play" or "1,204 plays".
+func Plural(n int, word string) string {
 	if n != 1 {
 		word += "s"
 	}

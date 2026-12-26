@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	version = 1
+	version = 2
 	unknown = "unknown"
 )
 
@@ -33,6 +33,10 @@ should happen to the whole group:
 To leave something out, delete its line, or the whole title. If you copy plays, you can
 change their dates, or use "unknown". Don't change the IDs and episode numbers.`
 
+const undoHeader = `This file reverses changes that watchtidy made. Use it with: watchtidy undo FILE
+
+You can delete titles or lines that you don't want to reverse.`
+
 // Action is what should happen to a group.
 type Action string
 
@@ -46,15 +50,17 @@ const (
 
 // File is a whole plan.
 type File struct {
-	Version int     `yaml:"version"`
-	Groups  []Group `yaml:"groups"`
+	Version int `yaml:"version"`
+	// Undo marks a file that reverses changes. Only the undo command accepts it.
+	Undo   bool    `yaml:"undo,omitempty"`
+	Groups []Group `yaml:"groups"`
 }
 
 // Group is a set of plays that probably have the same origin.
 type Group struct {
 	Found  string  `yaml:"found"`
-	On     string  `yaml:"found_on"`
-	NotOn  string  `yaml:"not_on"`
+	On     string  `yaml:"found_on,omitempty"`
+	NotOn  string  `yaml:"not_on,omitempty"`
 	Do     Action  `yaml:"do"`
 	Titles []Title `yaml:"titles"`
 }
@@ -74,6 +80,7 @@ type Play struct {
 	Episode string `yaml:"episode,omitempty"`
 	// Native is set if SIMKL numbers the episode differently.
 	Native string `yaml:"native,omitempty"`
+	TVDB   bool   `yaml:"tvdb_numbering,omitempty"`
 	Date   Date   `yaml:"date"`
 	ID     int64  `yaml:"play,omitempty"`
 	IDs    IDs    `yaml:"ids,omitempty,flow"`
@@ -89,14 +96,17 @@ type IDs struct {
 }
 
 // Date is a watch date. The zero time is written as "unknown".
-type Date time.Time
+type Date struct {
+	at    time.Time
+	given bool // whether the file has a date at all
+}
 
 // MarshalYAML implements yaml.Marshaler.
 func (d Date) MarshalYAML() (any, error) {
-	if time.Time(d).IsZero() {
+	if d.at.IsZero() {
 		return unknown, nil
 	}
-	return time.Time(d).UTC(), nil
+	return d.at.UTC(), nil
 }
 
 // New returns a plan for everything that differs. The names of the groups show dates
@@ -149,21 +159,27 @@ func (f *File) add(name, on, notOn string, items, opposite []audit.Item) {
 }
 
 func plays(item audit.Item) []Play {
-	line := Play{IDs: IDs(item.EpisodeIDs)}
-	if item.Kind == history.Episode {
-		if !item.Number.Own {
-			line.Episode = item.Number.String()
-		}
-		if item.Native != (history.Number{}) && item.Native.String() != line.Episode {
-			line.Native = item.Native.String()
-		}
-	}
 	lines := make([]Play, 0, len(item.Plays))
 	for _, play := range item.Plays {
-		line.Date, line.ID = Date(play.At), play.ID
-		lines = append(lines, line)
+		lines = append(lines, line(history.Play{
+			Kind: item.Kind, Number: item.Number, Native: item.Native, EpisodeIDs: item.EpisodeIDs, At: play.At, ID: play.ID,
+		}))
 	}
 	return lines
+}
+
+func line(play history.Play) Play {
+	line := Play{IDs: IDs(play.EpisodeIDs), Date: Date{at: play.At, given: true}, ID: play.ID}
+	if play.Kind == history.Film {
+		return line
+	}
+	if !play.Number.Own {
+		line.Episode, line.TVDB = play.Number.String(), play.Number.TVDB
+	}
+	if play.Native != (history.Number{}) && play.Native.String() != line.Episode {
+		line.Native = play.Native.String()
+	}
+	return line
 }
 
 // note warns about a title that is also in the opposite list. Services sometimes file
@@ -188,8 +204,9 @@ func (f File) Write(w io.Writer) error {
 		return fmt.Errorf("encode the plan: %w", err)
 	}
 	for _, group := range value(&root, "groups").Content {
-		do := value(group, "do")
-		do.LineComment = fmt.Sprintf("nothing, remove (from %s) or copy (to %s)", value(group, "found_on").Value, value(group, "not_on").Value)
+		if do := value(group, "do"); !f.Undo {
+			do.LineComment = fmt.Sprintf("nothing, remove (from %s) or copy (to %s)", value(group, "found_on").Value, value(group, "not_on").Value)
+		}
 		for _, title := range value(group, "titles").Content {
 			for _, play := range value(title, "plays").Content {
 				play.Style = yaml.FlowStyle
@@ -199,7 +216,11 @@ func (f File) Write(w io.Writer) error {
 			}
 		}
 	}
-	for line := range strings.Lines(header + "\n") {
+	text := header
+	if f.Undo {
+		text = undoHeader
+	}
+	for line := range strings.Lines(text + "\n") {
 		if _, err := io.WriteString(w, strings.TrimRight("# "+line, " \n")+"\n"); err != nil {
 			return fmt.Errorf("write the plan: %w", err)
 		}

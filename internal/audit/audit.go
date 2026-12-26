@@ -61,8 +61,12 @@ type Service struct {
 	Whole     []history.Title `json:"completed_without_episodes"`
 }
 
+// Version is the version of the JSON form of a report.
+const Version = 2
+
 // Report is the result for all services, starting with the primary.
 type Report struct {
+	Version  int       `json:"version"`
 	Primary  string    `json:"primary"`
 	Services []Service `json:"services"`
 }
@@ -71,7 +75,7 @@ type Report struct {
 // make a bulk mark.
 func Check(primary history.Library, others []history.Library, bulkMin int) Report {
 	items := collect(primary.Plays)
-	report := Report{Primary: primary.Service, Services: []Service{describe(primary, items, bulkMin)}}
+	report := Report{Version: Version, Primary: primary.Service, Services: []Service{describe(primary, items, bulkMin)}}
 	for _, other := range others {
 		theirs := collect(other.Plays)
 		result := describe(other, theirs, bulkMin)
@@ -122,6 +126,22 @@ func (s *Service) compare(primary, theirs []Item) {
 		}
 		s.Missing = append(s.Missing, item)
 	}
+}
+
+// Items groups plays into items, sorted by title and episode number.
+func Items(plays []history.Play) []Item { return collect(plays) }
+
+// Absent returns the plays of films and episodes that are not in the library at all.
+func Absent(library, plays []history.Play) []history.Play {
+	items := collect(plays)
+	matched, _ := match(collect(library), items)
+	absent := map[string]bool{}
+	for i, item := range items {
+		if !matched[i] {
+			absent[strings.Join(item.keys, " ")] = true
+		}
+	}
+	return slices.DeleteFunc(slices.Clone(plays), func(p history.Play) bool { return !absent[strings.Join(p.Keys(), " ")] })
 }
 
 // match reports which items of each library are also in the other one. Some IDs

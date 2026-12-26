@@ -51,13 +51,13 @@ func newPlan(env Env) *cobra.Command {
 				groups = fmt.Sprintf("%d groups", len(file.Groups))
 			}
 			_, err = fmt.Fprintf(cmd.OutOrStdout(), "Wrote %s of changes to %s. Nothing is selected yet.\n"+
-				"Open the file and set \"do\" for each group that you want to change.\n", groups, path)
+				"Open the file and set \"do\" for each group that you want to change. Then run: watchtidy apply %s\n", groups, path, path)
 			return err
 		},
 	}
 	flags := cmd.Flags()
 	config.Flags(flags)
-	flags.StringVarP(&path, "file", "f", "watchtidy-plan.yaml", "file to write")
+	flags.StringVarP(&path, "file", "f", defaultPlan, "file to write")
 	flags.StringVar(&from, "from", "", `use a report from "check --output json" instead of reading your services`)
 	flags.BoolVar(&noBrowser, "no-browser", false, "print the sign-in link without opening it")
 	return cmd
@@ -75,7 +75,7 @@ func (e Env) source(cmd *cobra.Command, from string, noBrowser bool) (audit.Repo
 	var r audit.Report
 	decoder := json.NewDecoder(file)
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(&r) != nil || !errors.Is(decoder.Decode(new(any)), io.EOF) || len(r.Services) == 0 || r.Services[0].Name != r.Primary {
+	if decoder.Decode(&r) != nil || !errors.Is(decoder.Decode(new(any)), io.EOF) || r.Version != audit.Version || len(r.Services) == 0 || r.Services[0].Name != r.Primary {
 		return audit.Report{}, fmt.Errorf("%s is not a report from this version of watchtidy. Make a new one with: watchtidy check --output json", from)
 	}
 	return r, nil

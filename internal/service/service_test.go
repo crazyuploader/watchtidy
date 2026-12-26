@@ -26,11 +26,12 @@ type fake struct {
 	mu      sync.Mutex
 	calls   []string
 	shown   []service.Approval
+	scope   string
 }
 
 func newFake(t *testing.T) *fake {
 	t.Helper()
-	f := &fake{ServeMux: http.NewServeMux()}
+	f := &fake{ServeMux: http.NewServeMux(), scope: "media:read"}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
 		f.calls = append(f.calls, r.Method+" "+r.URL.Path)
@@ -160,7 +161,7 @@ func simklSignIn(t *testing.T, f *fake, answers ...string) {
 	t.Helper()
 	f.HandleFunc("POST /oauth2/device", func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "cid", r.PostFormValue("client_id"))
-		assert.Equal(t, "media:read", r.PostFormValue("scope"), "a check must not ask for more")
+		assert.Equal(t, f.scope, r.PostFormValue("scope"), "a check must not ask for more")
 		answer(w, 200, `{"device_code":"dev","user_code":"BDWP-HQPK","verification_uri":"https://simkl.com/pin",
 			"verification_uri_complete":"https://simkl.com/pin?user_code=BDWP-HQPK","expires_in":900,"interval":5}`)
 	})
@@ -241,8 +242,8 @@ func TestSIMKLRead(t *testing.T) {
 		// TMDB merges two episodes here, so SIMKL's number 2 matches nothing.
 		play(medium, own(3, 2), history.Number{Season: 3, Episode: 2, Own: true}, 301, then),
 		play(medium, own(3, 3), history.Number{Season: 3, Episode: 2}, 302, then),
-		play(history.Title{Name: "Old Show", Year: 1990, IDs: history.IDs{SIMKL: 5, TVDB: 55}}, own(1, 4), history.Number{Season: 1, Episode: 4}, 0, time.Time{}),
-		play(second, own(1, 1), history.Number{Season: 2, Episode: 1}, 0, later),
+		play(history.Title{Name: "Old Show", Year: 1990, IDs: history.IDs{SIMKL: 5, TVDB: 55}}, own(1, 4), history.Number{Season: 1, Episode: 4, TVDB: true}, 0, time.Time{}),
+		play(second, own(1, 1), history.Number{Season: 2, Episode: 1, TVDB: true}, 0, later),
 		play(second, own(1, 2), history.Number{Season: 1, Episode: 2, Own: true}, 0, later),
 		// ext_ids is set, so the TMDB numbers may belong to another show.
 		play(history.Title{Name: "Revival", Year: 2016, IDs: history.IDs{SIMKL: 10, TMDB: 89}}, own(1, 1), history.Number{Season: 1, Episode: 1, Own: true}, 0, later),

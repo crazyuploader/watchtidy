@@ -221,7 +221,7 @@ func TestPlan(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "plan.yaml")
 	require.Equal(t, 0, w.run("plan", "--file", path), w.err.String())
 	assert.Equal(t, "Wrote 1 group of changes to "+path+". Nothing is selected yet.\n"+
-		"Open the file and set \"do\" for each group that you want to change.\n", w.out.String())
+		"Open the file and set \"do\" for each group that you want to change. Then run: watchtidy apply "+path+"\n", w.out.String())
 	content, err := os.ReadFile(path) //nolint:gosec // test
 	require.NoError(t, err)
 	assert.Contains(t, string(content), "do: nothing")
@@ -265,9 +265,10 @@ func TestPlanFromAReport(t *testing.T) {
 func TestPlanRejectsOtherFiles(t *testing.T) {
 	for name, content := range map[string]string{
 		"not json": "hello", "something else": `{"a":1}`, "empty": `{}`, "nothing": "",
-		"an older report": `{"primary":"Trakt","services":[{"name":"Trakt"},{"name":"SIMKL","suspect":[{"kind":"film","dates":["2025-01-01T00:00:00Z"]}]}]}`,
-		"a wrong primary": `{"primary":"Trakt","services":[{"name":"SIMKL"}]}`,
-		"two reports":     `{"primary":"Trakt","services":[{"name":"Trakt"}]} {}`,
+		"an older report":      `{"primary":"Trakt","services":[{"name":"Trakt"},{"name":"SIMKL","suspect":[{"kind":"film","dates":["2025-01-01T00:00:00Z"]}]}]}`,
+		"a report from v0.2.0": `{"primary":"Trakt","services":[{"name":"Trakt"}]}`,
+		"a wrong primary":      `{"version":2,"primary":"Trakt","services":[{"name":"SIMKL"}]}`,
+		"two reports":          `{"version":2,"primary":"Trakt","services":[{"name":"Trakt"}]} {}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			w := newWorld(t)
@@ -340,13 +341,13 @@ func TestSignalsHaveTheirOwnExitCode(t *testing.T) {
 
 func TestACrashWhileReadingStillSignsOut(t *testing.T) {
 	w := newWorld(t)
-	w.env.Wrap = func(r service.Reader) service.Reader { return crashing{r} }
+	w.env.Wrap = func(a service.Account) service.Account { return crashing{a} }
 	require.Equal(t, 1, w.run("check"))
 	assert.Contains(t, w.err.String(), "internal error")
 	assert.EqualValues(t, 2, w.revoked.Load())
 }
 
-type crashing struct{ service.Reader }
+type crashing struct{ service.Account }
 
 func (crashing) Read(context.Context) (history.Library, error) { panic("boom") }
 

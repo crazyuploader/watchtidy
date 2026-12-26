@@ -9,7 +9,7 @@
 #
 # To leave something out, delete its line, or the whole title. If you copy plays, you can
 # change their dates, or use "unknown". Don't change the IDs and episode numbers.
-version: 1
+version: 2
 groups:
   - found: Marked in bulk on 9 Mar 2024 09:30 (10 episodes of 1 show)
     found_on: SIMKL

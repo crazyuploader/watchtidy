@@ -12,11 +12,14 @@
 | `watchtidy check --primary simkl` | Compares against SIMKL instead of Trakt |
 | `watchtidy plan` | Writes the differences to `watchtidy-plan.yaml`, where you decide what to do |
 | `watchtidy plan --from report.json` | Does the same with a saved JSON report, without signing in again |
+| `watchtidy apply` | Carries out `watchtidy-plan.yaml`, or the plan you name |
+| `watchtidy apply --dry-run` | Shows what `apply` would change |
+| `watchtidy undo FILE` | Reverses what `apply` did, with the undo file that it wrote |
 
 Trakt and SIMKL will ask you to approve access in the browser on every run. watchtidy doesn't save the tokens, and
 revokes them when it's done.
 
-The exit code is 0 when the check ran, whether or not it found anything. It's 1 if something failed, 2 for a mistake in
+The exit code is 0 if everything worked, even if a check finds something. It's 1 if something failed, 2 for a mistake in
 the command, and 128 plus the signal number if you stop it (130 for Ctrl+C). Stopping early still signs you out. Press
 Ctrl+C a second time if you don't want to wait for that.
 
@@ -80,6 +83,26 @@ Nothing is selected for you. Only you know what you watched. If a title has a `n
 same thing differently, and you should probably leave it alone.
 
 watchtidy never overwrites a plan. The file is your private viewing history, so be careful where you put it.
+
+## Applying a plan
+
+`watchtidy apply` reads your services again and leaves out everything that has changed since you made the plan. Then it
+shows what's left and asks you to type how many plays to change.
+
+Before the first change it writes an undo file next to your plan, such as `watchtidy-undo-20250314-093012.yaml`. It
+starts with the smallest title and reads your history back to check it. If anything else changed, it stops. If all is
+well, it does the rest and checks again. Trakt can take a few minutes to show a change, so be patient.
+
+If you stop it halfway, the undo file still covers what may have changed. Wait a few minutes before you run `apply` or
+`undo` again, so that the service has caught up.
+
+Some things can't be undone completely, and `apply` warns you about the first three:
+
+- Removing a film from SIMKL deletes the whole entry, including its rating.
+- Undoing a film that was added to SIMKL does the same, even if it was on another list before.
+- SIMKL and MDBList can't store a play without a date, so one that you remove from there is gone.
+- MDBList takes a title off your watchlist when you add a play.
+- If you have the same play twice, with the same minute, and remove one of them, undo sees the other and leaves it.
 
 ## Docker tags
 
