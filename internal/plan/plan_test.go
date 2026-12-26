@@ -116,7 +116,7 @@ func TestWrite(t *testing.T) {
 		}
 	}
 	require.NoError(t, yaml.Unmarshal(out.Bytes(), &got))
-	assert.Equal(t, 1, got.Version)
+	assert.Equal(t, 2, got.Version)
 	require.Len(t, got.Groups, 4)
 	second := got.Groups[1].Titles[1]
 	assert.Equal(t, `Second Season: The "Return" (2019)`, second.Show)

@@ -1,7 +1,6 @@
 # API quirks
 
-Some of this is in the official docs. The rest is how the APIs behaved in December 2026. The notes on writing are there
-for `apply` and `undo`, which don't exist yet.
+Some of this is in the official docs. The rest is how the APIs behaved in December 2026.
 
 ## Trakt
 
@@ -25,6 +24,8 @@ for `apply` and `undo`, which don't exist yet.
   numbers other services use. If an episode has no `tmdb` block, don't fall back on its own number, even if it looks
   right.
 - If `ext_ids` is set, the TMDB numbers may belong to a different show.
+- Removing a film deletes its whole library entry, and there's no way to remove only the date.
+- An episode has one date. Adding it again changes nothing.
 - Anime films are listed under anime. Everyone else lists them as films.
 - Only `/sync/add-to-list` can set a show to "completed", and SIMKL changes that to "watching" if it thinks the show is
   still running.
@@ -32,6 +33,8 @@ for `apply` and `undo`, which don't exist yet.
 
 ## MDBList
 
+- Plays of the same thing less than 12 hours apart are merged into one.
+- A play without a date gets the current time. SIMKL does this too. Neither can store "unknown".
 - `plays=all` returns every play. Without it you only get the latest date for each episode.
 - Episode numbers follow TMDB.
 - A film and a show can have the same TMDB ID. If an import mixes them up, a film turns into an unrelated show.

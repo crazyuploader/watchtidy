@@ -26,8 +26,8 @@ type SIMKL struct {
 	token    string
 }
 
-// NewSIMKL signs in with read-only access. It blocks until the user approves in the
-// browser.
+// NewSIMKL signs in, with read-only access unless o.Write is set. It blocks until the
+// user approves in the browser.
 func NewSIMKL(ctx context.Context, clientID string, o Options) (*SIMKL, error) {
 	o.API = cmp.Or(o.API, "https://api.simkl.com")
 	o.Second = cmp.Or(o.Second, time.Second)
@@ -41,7 +41,11 @@ func NewSIMKL(ctx context.Context, clientID string, o Options) (*SIMKL, error) {
 		Interval   int    `json:"interval"`
 	}
 	const what = "SIMKL sign-in"
-	form := url.Values{"client_id": {clientID}, "scope": {"media:read"}}
+	scope := "media:read"
+	if o.Write {
+		scope += " media:write"
+	}
+	form := url.Values{"client_id": {clientID}, "scope": {scope}}
 	if err := s.post(ctx, what, "/oauth2/device", form, &device); err != nil {
 		return nil, err
 	}
@@ -177,12 +181,12 @@ func (e *simklEntry) addEpisodes(library *history.Library, anime bool) {
 	}
 	for _, season := range e.Seasons {
 		for _, episode := range season.Episodes {
-			place := history.Number{Season: season.Number, Episode: episode.Number, Own: own}
+			place := history.Number{Season: season.Number, Episode: episode.Number, Own: own, TVDB: !own}
 			switch {
 			case episode.TMDB != nil && !elsewhere:
 				place = history.Number{Season: episode.TMDB.Season, Episode: episode.TMDB.Episode}
 			case episode.TVDB != nil:
-				place = history.Number{Season: episode.TVDB.Season, Episode: episode.TVDB.Episode}
+				place = history.Number{Season: episode.TVDB.Season, Episode: episode.TVDB.Episode, TVDB: true}
 			}
 			library.Plays = append(library.Plays, history.Play{
 				Kind: history.Episode, Title: e.Show.history(), At: known(episode.WatchedAt),

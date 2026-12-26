@@ -5,7 +5,8 @@ description: Find wrong entries in a watch history on Trakt, SIMKL or MDBList wi
 
 # Check a watch history with watchtidy
 
-`watchtidy check` and `watchtidy plan` only read your services, so they're safe to run.
+`watchtidy check` and `watchtidy plan` only read your services, so they're safe to run. `apply` and `undo`
+change real accounts.
 
 1. Ask which service the user trusts most and pass it as `--primary`. Don't guess, because everything else is compared
    against it.
@@ -16,13 +17,18 @@ description: Find wrong entries in a watch history on Trakt, SIMKL or MDBList wi
 5. Go through the groups with the user. Only they know what they watched. Set `do` to `remove` or `copy` when they tell
    you to, and leave it at `nothing` when they aren't sure.
 
+6. Run `watchtidy apply --dry-run` and show the user the result, including the warnings.
+7. Let the user run `watchtidy apply` and type the confirmation. Don't use `--yes` unless they ask you to. Tell them the
+   name of the undo file.
+
 "Suspect" doesn't mean wrong. Episodes imported from another site have bulk dates too. If the user did watch them, the
-primary service is the one that's incomplete.
+primary service is the one that's incomplete, and `copy` is the right choice.
 
 The report and the plan are the user's private viewing history. Don't send them anywhere, and delete the report when
 you're finished. Pass the
 MDBList key through `WATCHTIDY_MDBLIST_API_KEY`. Don't print it or put it on the command line.
 
-If you go on to fix things through a service's own API, read `docs/services.md` in the repository first. The worst trap
-is on SIMKL, where a request that names a show but no episodes marks or deletes the entire show. Save what you're about
-to remove, try one small show, and read the history back before doing the rest.
+If `apply` stops or is interrupted, don't start it again right away. Read what it printed, wait a few minutes, and run
+`watchtidy check` first. Don't call the services' own APIs to fix things: they have traps that can mark or delete a
+whole
+show. `watchtidy undo` is the way back.
