@@ -72,7 +72,7 @@ groups:
       - show: Night Harbor (2019)
         ids: {tmdb: 7, simkl: 1}
         plays:
-          - {episode: S01E01, date: 2025-03-14T09:30:12Z, ids: {tvdb: 1001}}
+          - {episode: S01E01, date: '2025-03-14T09:30:12Z', ids: {tvdb: 1001}}
 ```
 
 Everything that was marked at the same time is in one group, because it's usually all right or all wrong. Set `do` to

@@ -210,9 +210,6 @@ func (f File) Write(w io.Writer) error {
 		for _, title := range value(group, "titles").Content {
 			for _, play := range value(title, "plays").Content {
 				play.Style = yaml.FlowStyle
-				if date := value(play, "date"); date.Value != unknown {
-					date.Tag, date.Style = "!!timestamp", 0 // no quotes
-				}
 			}
 		}
 	}
